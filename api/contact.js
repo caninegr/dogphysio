@@ -28,6 +28,51 @@ const escapeHtml = (s) =>
 
 const oneLine = (s) => s.replace(/[\r\n]+/g, " ");
 
+const LOGO_URL =
+  "https://www.dogphysio.gr/assets/img/root/dogphysio_logo_120px_height.png";
+
+// Friendly, centred email that reads as a short letter from the pet owner.
+const renderHtml = (v) => {
+  const val = (s) =>
+    `<span style="color:#2e6da4;white-space:pre-wrap">${escapeHtml(s)}</span>`;
+  const link = (href, text) =>
+    `<a href="${escapeHtml(href)}" style="color:#2e6da4">${escapeHtml(text)}</a>`;
+  const p = (html) =>
+    `<p style="margin:0 0 22px;font-size:20px;line-height:1.5">${html}</p>`;
+
+  const parts = [
+    `<img src="${LOGO_URL}" width="80" height="120" alt="DOGPHYSIO" style="display:block;margin:0 auto 28px;border:0">`,
+    `<h1 style="margin:0 0 22px;font-size:28px;font-weight:normal;line-height:1.3">Γεια σου Στέλλα,</h1>`,
+    p("Επικοινωνώ μαζί σου μέσω της φόρμας στην ιστοσελίδα σου."),
+    p(
+      `Ονομάζομαι: <strong>${val(v.name)}</strong><br>` +
+        `και σου γράφω εκ μέρους του/της ${val(v.petname)}.`
+    ),
+    p(`Είναι ${val(v.pettype)}, ηλικίας ${val(v.petage)}.`),
+    p(`Το πρόβλημα μας είναι:<br>${val(v.projectGoal)}`),
+  ];
+  if (v.vetname) {
+    parts.push(p(`και ο/η κτηνίατρος μας είναι ο/η ${val(v.vetname)}.`));
+  }
+  parts.push(
+    p(
+      `Σε παρακαλώ επικοινώνησε μαζί μου στο: ${link(
+        `tel:${v.mobile.replace(/[^+\d]/g, "")}`,
+        v.mobile
+      )}<br>` + `ή στο email: ${link(`mailto:${v.email}`, v.email)}.`
+    ),
+    `<p style="margin:0;font-size:28px;line-height:1.3">Ευχαριστώ!</p>`
+  );
+
+  return (
+    `<div style="background:#ffffff;padding:32px 16px">` +
+    `<div style="max-width:640px;margin:0 auto;text-align:center;color:#222222;` +
+    `font-family:'Trebuchet MS',Verdana,Arial,sans-serif">` +
+    parts.join("") +
+    `</div></div>`
+  );
+};
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -72,18 +117,7 @@ module.exports = async (req, res) => {
     ({ key, label }) => `${label}: ${values[key] || "-"}`
   ).join("\n");
 
-  const rows = FIELDS.map(
-    ({ key, label }, i) =>
-      `<tr style="background:${i % 2 ? "#f2f3f4" : "#ffffff"}">` +
-      `<td style="padding:6px 10px;font-weight:600;vertical-align:top;white-space:nowrap">${escapeHtml(label)}</td>` +
-      `<td style="padding:6px 10px;white-space:pre-wrap">${escapeHtml(values[key] || "-")}</td>` +
-      `</tr>`
-  ).join("");
-  const htmlBody =
-    `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">` +
-    `<p>Νέο μήνυμα από τη φόρμα επικοινωνίας του dogphysio.gr:</p>` +
-    `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;width:100%;max-width:640px">${rows}</table>` +
-    `</div>`;
+  const htmlBody = renderHtml(values);
 
   let pmResponse;
   try {
