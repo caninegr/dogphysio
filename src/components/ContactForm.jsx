@@ -1,7 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import emailjs from "@emailjs/browser";
 import * as Yup from "yup";
 import Email from "./Email";
 import { render } from "@react-email/render";
@@ -39,80 +38,45 @@ const ContactForm = () => {
   const { register, handleSubmit, formState } = useForm(formOptions);
   const { errors } = formState;
 
-  const sandMail = () => {
-    var params = {
-      from_name   : document.getElementById("id_from_name").value,
-      email_id    : document.getElementById("id_email_id").value,
-      petname     : document.getElementById("id_petname").value,
-      petage      : document.getElementById("id_petage").value,
-      pettype     : document.getElementById("id_pettype").value,
-      projectGoal : document.getElementById("id_projectGoal").value,
-      vetname     : document.getElementById("id_vetname").value,
-      mobile      : document.getElementById("id_mobile").value
-    }
-    //emailjs
-      //.sendForm("service_cekj3z1", "template_glky4lt", form.current, {      
-      //  publicKey: "5-h1SOGyHXyb7DPu6",
-      emailjs.send("service_28f8a5n_old", "template_zpbvy6a", params, {      
-          publicKey: "5-h1SOGyHXyb7DPu6",
-      })
-      .then((res) => {
-        if (res.status == 200) {
-          toast.success("Λάβαμε το μήνυμα σου και θα απαντήσουμε σύντομα!", {
-            position: "top-right",
-            autoClose: 3000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          });
-        } else {
-          toast.error("Κάτι δεν πήγε καλά, προσπάθησε ξανά.", {
-            position: "top-right",
-            autoClose: 5000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          });
-        }
-      });
+  const toastOptions = {
+    position: "top-right",
+    hideProgressBar: false,
+    closeOnClick: true,
+    pauseOnHover: true,
+    draggable: true,
+    progress: undefined,
   };
 
-  function onSubmit(data, e) {
+  async function onSubmit(data, e) {
     e.preventDefault();
-    // display form data on success
-
-    const formData = [
-      { id: 1, question: "Πως σε λένε;", answer: data.name },
-      {
-        id: 2,
-        question: "Ποιο είναι το όνομα του κατοικίδιου σου;",
-        answer: data.petname,
-      },
-      { id: 3, question: "Τι ηλικία έχει;", answer: data.petage },
-      { id: 4, question: "Τι ζωάκι είναι;", answer: data.pettype },
-      { id: 5, question: "Ποιο είναι το email σου;", answer: data.email },
-      {
-        id: 6,
-        question: "Περιέγραψε το πρόβλημα που αντιμετωπίζεις.",
-        answer: data.projectGoal,
-      },
-      {
-        id: 7,
-        question: "Πως λέγεται ο/η κτηνίατρος σου;",
-        answer: data.vetname,
-      },
-      { id: 8, question: "Το κινητό σου τηλέφωνο;", answer: data.mobile },
-    ];
-    //const emailHtml = render(
-    //  <Email data={formData} name={data.name} email={data.email} />
-    //);
-    //document.getElementById("messageInput").value = emailHtml;
-    sandMail();
-    e.target.reset();
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: data.name,
+          petname: data.petname,
+          petage: data.petage,
+          pettype: data.pettype,
+          email: data.email,
+          projectGoal: data.projectGoal,
+          vetname: data.vetname,
+          mobile: data.mobile,
+        }),
+      });
+      if (!res.ok) throw new Error(`Contact request failed: ${res.status}`);
+      toast.success("Λάβαμε το μήνυμα σου και θα απαντήσουμε σύντομα!", {
+        ...toastOptions,
+        autoClose: 3000,
+      });
+      e.target.reset();
+    } catch (err) {
+      console.error(err);
+      toast.error("Κάτι δεν πήγε καλά, προσπάθησε ξανά.", {
+        ...toastOptions,
+        autoClose: 5000,
+      });
+    }
   }
 
   return (
@@ -259,7 +223,10 @@ const ContactForm = () => {
         {/* <!--Spacer--> */}
         <div className="ptf-spacer" style={{ "--ptf-xxl": "5.625rem" }}></div>
 
-        <button className="ptf-submit-button">
+        <button
+          className="ptf-submit-button"
+          disabled={formState.isSubmitting}
+        >
           Αποστολή
           <svg
             xmlns="http://www.w3.org/2000/svg"
