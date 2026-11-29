@@ -1,4 +1,7 @@
 {
+  "crons": [
+    { "path": "/api/weekly-test", "schedule": "0 5 * * 1" }
+  ],
   "headers": [
     {
       "source": "/static/(.*)",
